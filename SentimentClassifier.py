@@ -14,6 +14,7 @@ from transformers import (
 from peft import LoraConfig, get_peft_model  # LoRA (Low-Rank Adaptation) for efficient fine-tuning
 import random  # Standard library for generating random numbers
 import numpy as np  # Numerical computations and handling arrays
+from sentiment_utils import mask_padding_labels
 
 def main():
     parser = argparse.ArgumentParser(description="Fine-tune and evaluate a multilingual sentiment classifier.")
@@ -89,8 +90,8 @@ def main():
             input_ids = tokenized["input_ids"].squeeze()
             attention_mask = tokenized["attention_mask"].squeeze()
 
-            # Labels are the same as input_ids for causal language modeling
-            labels = input_ids.clone()
+            # Ignore padding positions so they do not dominate the training loss.
+            labels = mask_padding_labels(input_ids, attention_mask)
 
             return {
                 "input_ids": input_ids,
