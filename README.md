@@ -27,13 +27,12 @@ ID,sentence,label
 
 The CSV files are passed to the script with `--train-csv` and `--test-csv`. The training file needs `ID`, `sentence`, and `label` columns; the test file needs `ID` and `sentence`.
 
-**Training**
-- Load and preprocess the dataset.
-- Split data into train and validation sets.
-- Tokenize inputs using AutoTokenizer.
-- Apply LoRA fine-tuning on a pre-trained causal language model.
-- Train using Hugging Face Trainer API.
-- Run the training and inference pipeline explicitly:
+**Training and prediction**
+- The script validates both CSV files before loading the model.
+- It splits the labeled training CSV into stratified training and validation sets.
+- It tokenizes inputs, applies LoRA fine-tuning to the selected causal language model, and trains with Hugging Face Trainer.
+- The validation set selects the best checkpoint. After training, the script generates deterministic predictions for rows in the supplied test CSV.
+- Run the complete training and prediction pipeline explicitly:
 
 ```bash
 python SentimentClassifier.py --train-csv train.csv --test-csv test.csv --model-name MODEL_ID_OR_LOCAL_PATH
@@ -42,27 +41,18 @@ python SentimentClassifier.py --train-csv train.csv --test-csv test.csv --model-
 Predictions are written to `output.csv` by default; set `--output-csv` to change the path. Importing the module does not start training.
 
 
-**Inference**
+**Predictions**
 
-To generate predictions on new text inputs:
-- Load the trained model.
-- Tokenize input sentences.
-- Use model inference to classify sentiment.
-
+This command always fine-tunes the model before generating predictions; the repository does not currently provide a separate inference-only command. Put new unlabeled rows in a test CSV with `ID` and `sentence` columns and pass it with `--test-csv`. The output contains `ID` and the parsed `Positive` or `Negative` label.
 
 **Model Checkpoints**
 
-- After training, the fine-tuned model will be saved under lora_output/.
-- The best model checkpoint is automatically loaded at the end of training.
-- To manually load the trained model:
-from transformers import AutoModelForCausalLM
-model = AutoModelForCausalLM.from_pretrained("lora_output/")
-model.eval()
+Hugging Face Trainer writes checkpoints under `lora_output/`. The best checkpoint is selected by validation loss and loaded before test predictions are generated. The script writes predictions to `output.csv` by default; it does not merge the LoRA adapter into a standalone base model.
 
 
 **Results & Performance**
 - Evaluates validation loss to track performance.
-- Uses temperature scaling (temperature=0.01) to control randomness in predictions.
+- Uses greedy decoding (`do_sample=False`) for deterministic predictions.
 - Extracts sentiment from generated text to ensure classification outputs "Positive" or "Negative".
 
 
