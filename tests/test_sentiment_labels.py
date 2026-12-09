@@ -22,6 +22,13 @@ class PaddingLabelTests(unittest.TestCase):
         self.assertEqual(answer_labels.tolist(), [-100, 12, -100, -100])
         self.assertEqual(input_ids.tolist(), [11, 12, 0, 0])
 
+    def test_rejects_sequence_with_no_answer_tokens(self):
+        input_ids = torch.tensor([11, 12, 13, 0])
+        attention_mask = torch.tensor([1, 1, 1, 0])
+
+        with self.assertRaisesRegex(ValueError, "at least one answer token"):
+            mask_padding_labels(input_ids, attention_mask, prompt_length=3)
+
 
 class SentimentOutputTests(unittest.TestCase):
     def test_parses_one_label_case_insensitively(self):

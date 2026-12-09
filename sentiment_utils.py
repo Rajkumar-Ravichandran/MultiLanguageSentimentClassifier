@@ -55,6 +55,9 @@ def mask_padding_labels(input_ids, attention_mask, prompt_length=0):
     """Train on answer tokens only, ignoring prompt and padding positions."""
     if isinstance(prompt_length, bool) or not isinstance(prompt_length, int) or prompt_length < 0:
         raise ValueError("prompt_length must be a non-negative integer")
+    attended_tokens = int(attention_mask.sum().item())
+    if prompt_length >= attended_tokens:
+        raise ValueError("sequence must contain at least one answer token after the prompt")
     labels = input_ids.clone()
     labels[:prompt_length] = -100
     labels[attention_mask == 0] = -100
