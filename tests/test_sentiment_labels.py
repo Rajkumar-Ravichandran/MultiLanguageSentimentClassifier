@@ -69,7 +69,7 @@ class InputFrameTests(unittest.TestCase):
                 ],
             }
         )
-        self.test = pd.DataFrame({"ID": [3], "sentence": ["Another film"]})
+        self.test = pd.DataFrame({"ID": [7], "sentence": ["Another film"]})
 
     def test_normalizes_labels_without_mutating_inputs(self):
         train, test = validate_input_frames(self.train, self.test)
@@ -82,7 +82,7 @@ class InputFrameTests(unittest.TestCase):
             self.train["label"].tolist(),
             [" positive ", "Positive", "positive", "NEGATIVE", "Negative", "negative"],
         )
-        self.assertEqual(test["ID"].tolist(), [3])
+        self.assertEqual(test["ID"].tolist(), [7])
 
     def test_rejects_missing_columns_before_training(self):
         with self.assertRaisesRegex(ValueError, "missing columns: label"):
@@ -107,6 +107,20 @@ class InputFrameTests(unittest.TestCase):
         duplicate = self.test.assign(ID=3)
         with self.assertRaisesRegex(ValueError, "ID values must be unique"):
             validate_input_frames(self.train, pd.concat([duplicate, duplicate]))
+
+    def test_rejects_ids_shared_between_training_and_test(self):
+        test = self.test.assign(ID=" 1 ")
+
+        with self.assertRaisesRegex(ValueError, "training and test CSV ID values must be disjoint"):
+            validate_input_frames(self.train, test)
+
+    def test_rejects_ids_duplicated_after_whitespace_normalization(self):
+        train = self.train.copy()
+        train["ID"] = train["ID"].astype("object")
+        train.loc[1, "ID"] = " 1 "
+
+        with self.assertRaisesRegex(ValueError, "training CSV ID values must be unique"):
+            validate_input_frames(train, self.test)
 
     def test_rejects_training_data_too_small_for_stratified_split(self):
         too_small = self.train.iloc[:5]

@@ -30,8 +30,13 @@ def validate_input_frames(train_df, test_df):
             values = frame[column].astype("string").str.strip()
             if values.isna().any() or values.eq("").any():
                 raise ValueError(f"{name} CSV column {column} must contain non-empty values")
-        if frame["ID"].duplicated().any():
+        if frame["ID"].astype("string").str.strip().duplicated().any():
             raise ValueError(f"{name} CSV ID values must be unique")
+
+    train_ids = set(train["ID"].astype("string").str.strip())
+    test_ids = set(test["ID"].astype("string").str.strip())
+    if train_ids & test_ids:
+        raise ValueError("training and test CSV ID values must be disjoint")
 
     labels = train["label"].astype("string").str.strip().str.casefold()
     canonical = labels.map({"positive": "Positive", "negative": "Negative"})
