@@ -14,7 +14,7 @@ from transformers import (
 from peft import LoraConfig, get_peft_model  # LoRA (Low-Rank Adaptation) for efficient fine-tuning
 import random  # Standard library for generating random numbers
 import numpy as np  # Numerical computations and handling arrays
-from sentiment_utils import mask_padding_labels
+from sentiment_utils import mask_padding_labels, parse_sentiment_label
 
 def main():
     parser = argparse.ArgumentParser(description="Fine-tune and evaluate a multilingual sentiment classifier.")
@@ -175,26 +175,13 @@ def main():
             outputs = model.generate(
                 **inputs,
                 max_new_tokens=5,
-                temperature=0.01,  # Reduce randomness in output
-                do_sample=True
+                do_sample=False
             )
 
-        full_decoded = tokenizer.decode(outputs[0], skip_special_tokens=True)
-
-        # Extract predicted sentiment label
-        splitted = full_decoded.split("Sentiment:")
-        if len(splitted) > 1:
-            predicted_label = splitted[-1].strip()
-        else:
-            predicted_label = "Negative"  # Default fallback label
-
-        # Assign final label based on heuristic
-        if "Positive" in predicted_label:
-            final_label = "Positive"
-        elif "Negative" in predicted_label:
-            final_label = "Negative"
-        else:
-            final_label = "Negative"  # Fallback for unexpected outputs
+        prompt_length = inputs["input_ids"].shape[-1]
+        generated_tokens = outputs[0, prompt_length:]
+        generated_text = tokenizer.decode(generated_tokens, skip_special_tokens=True)
+        final_label = parse_sentiment_label(generated_text)
 
         predictions.append({"ID": row["ID"], "label": final_label})
 
