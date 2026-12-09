@@ -14,7 +14,11 @@ from transformers import (
 from peft import LoraConfig, get_peft_model  # LoRA (Low-Rank Adaptation) for efficient fine-tuning
 import random  # Standard library for generating random numbers
 import numpy as np  # Numerical computations and handling arrays
-from sentiment_utils import mask_padding_labels, parse_sentiment_label
+from sentiment_utils import (
+    mask_padding_labels,
+    parse_sentiment_label,
+    validate_input_frames,
+)
 
 def main():
     parser = argparse.ArgumentParser(description="Fine-tune and evaluate a multilingual sentiment classifier.")
@@ -38,6 +42,7 @@ def main():
     # Load training and test datasets
     df_train = pd.read_csv(args.train_csv)
     df_test = pd.read_csv(args.test_csv)
+    df_train, df_test = validate_input_frames(df_train, df_test)
 
     # Split training data into train and validation sets
     train_df, val_df = train_test_split(

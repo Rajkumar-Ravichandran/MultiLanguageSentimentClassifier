@@ -1,8 +1,13 @@
 import unittest
 
+import pandas as pd
 import torch
 
-from sentiment_utils import mask_padding_labels, parse_sentiment_label
+from sentiment_utils import (
+    mask_padding_labels,
+    parse_sentiment_label,
+    validate_input_frames,
+)
 
 
 class PaddingLabelTests(unittest.TestCase):
@@ -32,6 +37,49 @@ class SentimentOutputTests(unittest.TestCase):
         for output in ("uncertain", "Positive or Negative"):
             with self.subTest(output=output), self.assertRaises(ValueError):
                 parse_sentiment_label(output)
+
+
+class InputFrameTests(unittest.TestCase):
+    def setUp(self):
+        self.train = pd.DataFrame(
+            {
+                "ID": [1, 2],
+                "sentence": ["A good film", "A bad film"],
+                "label": [" positive ", "NEGATIVE"],
+            }
+        )
+        self.test = pd.DataFrame({"ID": [3], "sentence": ["Another film"]})
+
+    def test_normalizes_labels_without_mutating_inputs(self):
+        train, test = validate_input_frames(self.train, self.test)
+
+        self.assertEqual(train["label"].tolist(), ["Positive", "Negative"])
+        self.assertEqual(self.train["label"].tolist(), [" positive ", "NEGATIVE"])
+        self.assertEqual(test["ID"].tolist(), [3])
+
+    def test_rejects_missing_columns_before_training(self):
+        with self.assertRaisesRegex(ValueError, "missing columns: label"):
+            validate_input_frames(self.train.drop(columns="label"), self.test)
+
+    def test_rejects_invalid_labels_and_missing_rows(self):
+        invalid = self.train.copy()
+        invalid.loc[0, "label"] = "neutral"
+        with self.assertRaisesRegex(ValueError, "must be Positive or Negative"):
+            validate_input_frames(invalid, self.test)
+
+        blank = self.test.copy()
+        blank.loc[0, "sentence"] = "   "
+        with self.assertRaisesRegex(ValueError, "non-empty values"):
+            validate_input_frames(self.train, blank)
+
+    def test_requires_both_classes_and_unique_ids(self):
+        one_class = self.train.assign(label="Positive")
+        with self.assertRaisesRegex(ValueError, "both Positive and Negative"):
+            validate_input_frames(one_class, self.test)
+
+        duplicate = self.test.assign(ID=3)
+        with self.assertRaisesRegex(ValueError, "ID values must be unique"):
+            validate_input_frames(self.train, pd.concat([duplicate, duplicate]))
 
 
 if __name__ == "__main__":

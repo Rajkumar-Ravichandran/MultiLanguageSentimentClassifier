@@ -3,6 +3,42 @@
 import re
 
 
+def validate_input_frames(train_df, test_df):
+    """Validate CSV schema and values before model loading or training."""
+    required_train = {"ID", "sentence", "label"}
+    required_test = {"ID", "sentence"}
+    missing_train = sorted(required_train.difference(train_df.columns))
+    missing_test = sorted(required_test.difference(test_df.columns))
+    if missing_train or missing_test:
+        details = []
+        if missing_train:
+            details.append(f"training CSV missing columns: {', '.join(missing_train)}")
+        if missing_test:
+            details.append(f"test CSV missing columns: {', '.join(missing_test)}")
+        raise ValueError("; ".join(details))
+    if train_df.empty or test_df.empty:
+        raise ValueError("training and test CSVs must both contain at least one row")
+
+    train = train_df.copy()
+    test = test_df.copy()
+    for name, frame in (("training", train), ("test", test)):
+        for column in ("ID", "sentence"):
+            values = frame[column].astype("string").str.strip()
+            if values.isna().any() or values.eq("").any():
+                raise ValueError(f"{name} CSV column {column} must contain non-empty values")
+        if frame["ID"].duplicated().any():
+            raise ValueError(f"{name} CSV ID values must be unique")
+
+    labels = train["label"].astype("string").str.strip().str.casefold()
+    canonical = labels.map({"positive": "Positive", "negative": "Negative"})
+    if canonical.isna().any():
+        raise ValueError("training CSV label values must be Positive or Negative")
+    train["label"] = canonical
+    if train["label"].nunique() != 2:
+        raise ValueError("training CSV must contain both Positive and Negative labels")
+    return train, test
+
+
 def mask_padding_labels(input_ids, attention_mask, prompt_length=0):
     """Train on answer tokens only, ignoring prompt and padding positions."""
     if isinstance(prompt_length, bool) or not isinstance(prompt_length, int) or prompt_length < 0:
