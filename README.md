@@ -25,11 +25,7 @@ ID,sentence,label
 1,"This is a great product!",Positive
 2,"I hated the experience.",Negative
 
-Update the file paths accordingly:
-
-Training Data: /train.csv
-
-Testing Data: /test.csv
+The CSV files are passed to the script with `--train-csv` and `--test-csv`. The training file needs `ID`, `sentence`, and `label` columns; the test file needs `ID` and `sentence`.
 
 **Training**
 - Load and preprocess the dataset.
@@ -37,7 +33,13 @@ Testing Data: /test.csv
 - Tokenize inputs using AutoTokenizer.
 - Apply LoRA fine-tuning on a pre-trained causal language model.
 - Train using Hugging Face Trainer API.
-- Run the script containing the training code:
+- Run the training and inference pipeline explicitly:
+
+```bash
+python SentimentClassifier.py --train-csv train.csv --test-csv test.csv --model-name MODEL_ID_OR_LOCAL_PATH
+```
+
+Predictions are written to `output.csv` by default; set `--output-csv` to change the path. Importing the module does not start training.
 
 
 **Inference**

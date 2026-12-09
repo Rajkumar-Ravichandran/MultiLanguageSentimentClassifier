@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+
+# Local datasets and generated training artifacts
+train.csv
+test.csv
+output.csv
+lora_output/
