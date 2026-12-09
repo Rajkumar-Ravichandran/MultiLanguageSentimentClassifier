@@ -16,6 +16,7 @@ import random  # Standard library for generating random numbers
 import numpy as np  # Numerical computations and handling arrays
 from sentiment_utils import (
     VALIDATION_FRACTION,
+    ensure_padding_token,
     mask_padding_labels,
     parse_sentiment_label,
     validate_input_frames,
@@ -116,7 +117,7 @@ def main():
     # Load tokenizer and model
     model_name = args.model_name
     tokenizer = AutoTokenizer.from_pretrained(model_name)
-    tokenizer.pad_token = tokenizer.eos_token  # Set pad token if not set
+    ensure_padding_token(tokenizer)
 
     # Define quantization configuration
     quantization_config = BitsAndBytesConfig(

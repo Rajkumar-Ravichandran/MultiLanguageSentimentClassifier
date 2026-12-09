@@ -7,6 +7,15 @@ from math import ceil
 VALIDATION_FRACTION = 0.2
 
 
+def ensure_padding_token(tokenizer):
+    """Keep a tokenizer's configured pad token, or use EOS as the padding fallback."""
+    if tokenizer.pad_token is None:
+        if tokenizer.eos_token is None:
+            raise ValueError("tokenizer must define a padding token or an EOS token")
+        tokenizer.pad_token = tokenizer.eos_token
+    return tokenizer.pad_token
+
+
 def validate_input_frames(train_df, test_df):
     """Validate CSV schema and values before model loading or training."""
     required_train = {"ID", "sentence", "label"}

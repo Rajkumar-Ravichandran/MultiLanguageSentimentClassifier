@@ -1,9 +1,11 @@
 import unittest
+from types import SimpleNamespace
 
 import pandas as pd
 import torch
 
 from sentiment_utils import (
+    ensure_padding_token,
     mask_padding_labels,
     parse_sentiment_label,
     validate_input_frames,
@@ -39,6 +41,24 @@ class SentimentOutputTests(unittest.TestCase):
         for prompt_length in (-1, True, 1.5):
             with self.subTest(prompt_length=prompt_length), self.assertRaises(ValueError):
                 mask_padding_labels(torch.tensor([1, 2]), torch.tensor([1, 1]), prompt_length)
+
+    def test_padding_token_preserves_existing_configuration(self):
+        tokenizer = SimpleNamespace(pad_token="<pad>", eos_token="</s>")
+
+        self.assertEqual(ensure_padding_token(tokenizer), "<pad>")
+        self.assertEqual(tokenizer.pad_token, "<pad>")
+
+    def test_padding_token_falls_back_to_eos_only_when_needed(self):
+        tokenizer = SimpleNamespace(pad_token=None, eos_token="</s>")
+
+        self.assertEqual(ensure_padding_token(tokenizer), "</s>")
+        self.assertEqual(tokenizer.pad_token, "</s>")
+
+    def test_padding_token_requires_pad_or_eos(self):
+        tokenizer = SimpleNamespace(pad_token=None, eos_token=None)
+
+        with self.assertRaisesRegex(ValueError, "padding token or an EOS token"):
+            ensure_padding_token(tokenizer)
 
     def test_rejects_missing_or_conflicting_labels(self):
         for output in ("uncertain", "Positive or Negative"):
