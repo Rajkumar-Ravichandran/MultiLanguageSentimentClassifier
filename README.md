@@ -25,7 +25,7 @@ ID,sentence,label
 1,"This is a great product!",Positive
 2,"I hated the experience.",Negative
 
-The CSV files are passed to the script with `--train-csv` and `--test-csv`. The training file needs `ID`, `sentence`, and `label` columns; the test file needs `ID` and `sentence`.
+The CSV files are passed to the script with `--train-csv` and `--test-csv`. The training file needs `ID`, `sentence`, and `label` columns; the test file needs `ID` and `sentence`. Training data must contain at least six rows and at least two examples for each label so the stratified 20% validation split can include both classes.
 
 **Training and prediction**
 - The script validates both CSV files before loading the model.

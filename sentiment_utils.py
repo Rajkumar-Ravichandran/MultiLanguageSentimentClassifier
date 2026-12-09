@@ -1,6 +1,10 @@
 """Small utilities shared by sentiment training and input-independent checks."""
 
 import re
+from math import ceil
+
+
+VALIDATION_FRACTION = 0.2
 
 
 def validate_input_frames(train_df, test_df):
@@ -36,6 +40,14 @@ def validate_input_frames(train_df, test_df):
     train["label"] = canonical
     if train["label"].nunique() != 2:
         raise ValueError("training CSV must contain both Positive and Negative labels")
+    class_counts = train["label"].value_counts()
+    if class_counts.min() < 2:
+        raise ValueError("training CSV must contain at least two examples of each label")
+    validation_rows = ceil(len(train) * VALIDATION_FRACTION)
+    if validation_rows < 2 or len(train) - validation_rows < 2:
+        raise ValueError(
+            "training CSV must contain at least six rows for a stratified 20% validation split"
+        )
     return train, test
 
 

@@ -43,9 +43,23 @@ class InputFrameTests(unittest.TestCase):
     def setUp(self):
         self.train = pd.DataFrame(
             {
-                "ID": [1, 2],
-                "sentence": ["A good film", "A bad film"],
-                "label": [" positive ", "NEGATIVE"],
+                "ID": [1, 2, 3, 4, 5, 6],
+                "sentence": [
+                    "Good film",
+                    "Great film",
+                    "Loved it",
+                    "Bad film",
+                    "Awful film",
+                    "Hated it",
+                ],
+                "label": [
+                    " positive ",
+                    "Positive",
+                    "positive",
+                    "NEGATIVE",
+                    "Negative",
+                    "negative",
+                ],
             }
         )
         self.test = pd.DataFrame({"ID": [3], "sentence": ["Another film"]})
@@ -53,8 +67,14 @@ class InputFrameTests(unittest.TestCase):
     def test_normalizes_labels_without_mutating_inputs(self):
         train, test = validate_input_frames(self.train, self.test)
 
-        self.assertEqual(train["label"].tolist(), ["Positive", "Negative"])
-        self.assertEqual(self.train["label"].tolist(), [" positive ", "NEGATIVE"])
+        self.assertEqual(
+            train["label"].tolist(),
+            ["Positive", "Positive", "Positive", "Negative", "Negative", "Negative"],
+        )
+        self.assertEqual(
+            self.train["label"].tolist(),
+            [" positive ", "Positive", "positive", "NEGATIVE", "Negative", "negative"],
+        )
         self.assertEqual(test["ID"].tolist(), [3])
 
     def test_rejects_missing_columns_before_training(self):
@@ -80,6 +100,15 @@ class InputFrameTests(unittest.TestCase):
         duplicate = self.test.assign(ID=3)
         with self.assertRaisesRegex(ValueError, "ID values must be unique"):
             validate_input_frames(self.train, pd.concat([duplicate, duplicate]))
+
+    def test_rejects_training_data_too_small_for_stratified_split(self):
+        too_small = self.train.iloc[:5]
+        with self.assertRaisesRegex(ValueError, "at least six rows"):
+            validate_input_frames(too_small, self.test)
+
+        rare_class = self.train.assign(label=["Positive"] * 5 + ["Negative"])
+        with self.assertRaisesRegex(ValueError, "at least two examples of each label"):
+            validate_input_frames(rare_class, self.test)
 
 
 if __name__ == "__main__":

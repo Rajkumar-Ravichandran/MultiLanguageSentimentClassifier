@@ -15,6 +15,7 @@ from peft import LoraConfig, get_peft_model  # LoRA (Low-Rank Adaptation) for ef
 import random  # Standard library for generating random numbers
 import numpy as np  # Numerical computations and handling arrays
 from sentiment_utils import (
+    VALIDATION_FRACTION,
     mask_padding_labels,
     parse_sentiment_label,
     validate_input_frames,
@@ -47,7 +48,7 @@ def main():
     # Split training data into train and validation sets
     train_df, val_df = train_test_split(
         df_train,
-        test_size=0.2,
+        test_size=VALIDATION_FRACTION,
         random_state=42,
         stratify=df_train["label"]
     )
