@@ -3,9 +3,12 @@
 import re
 
 
-def mask_padding_labels(input_ids, attention_mask):
-    """Ignore padded tokens in the causal language-model loss."""
+def mask_padding_labels(input_ids, attention_mask, prompt_length=0):
+    """Train on answer tokens only, ignoring prompt and padding positions."""
+    if isinstance(prompt_length, bool) or not isinstance(prompt_length, int) or prompt_length < 0:
+        raise ValueError("prompt_length must be a non-negative integer")
     labels = input_ids.clone()
+    labels[:prompt_length] = -100
     labels[attention_mask == 0] = -100
     return labels
 

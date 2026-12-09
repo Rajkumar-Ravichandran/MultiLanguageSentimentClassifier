@@ -90,8 +90,16 @@ def main():
             input_ids = tokenized["input_ids"].squeeze()
             attention_mask = tokenized["attention_mask"].squeeze()
 
-            # Ignore padding positions so they do not dominate the training loss.
-            labels = mask_padding_labels(input_ids, attention_mask)
+            # Exclude the instruction and sentence from loss; learn only the answer tokens.
+            prompt_tokens = self.tokenizer(
+                prompt,
+                truncation=True,
+                max_length=self.max_length,
+                padding="max_length",
+                return_tensors="pt",
+            )
+            prompt_length = int(prompt_tokens["attention_mask"].sum().item())
+            labels = mask_padding_labels(input_ids, attention_mask, prompt_length)
 
             return {
                 "input_ids": input_ids,
