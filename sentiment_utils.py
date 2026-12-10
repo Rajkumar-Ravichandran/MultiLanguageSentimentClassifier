@@ -73,7 +73,8 @@ def mask_padding_labels(input_ids, attention_mask, prompt_length=0):
     if prompt_length >= attended_tokens:
         raise ValueError("sequence must contain at least one answer token after the prompt")
     labels = input_ids.clone()
-    labels[:prompt_length] = -100
+    prompt_positions = (attention_mask != 0) & (attention_mask.cumsum(dim=0) <= prompt_length)
+    labels[prompt_positions] = -100
     labels[attention_mask == 0] = -100
     return labels
 
