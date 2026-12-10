@@ -19,7 +19,7 @@ from sentiment_utils import (
     ensure_padding_token,
     mask_padding_labels,
     parse_sentiment_label,
-    validate_input_frames,
+    read_input_frames,
 )
 
 def main():
@@ -42,9 +42,7 @@ def main():
     torch.backends.cudnn.benchmark = False
 
     # Load training and test datasets
-    df_train = pd.read_csv(args.train_csv)
-    df_test = pd.read_csv(args.test_csv)
-    df_train, df_test = validate_input_frames(df_train, df_test)
+    df_train, df_test = read_input_frames(args.train_csv, args.test_csv)
 
     # Split training data into train and validation sets
     train_df, val_df = train_test_split(
