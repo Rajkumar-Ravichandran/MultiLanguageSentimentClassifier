@@ -34,6 +34,14 @@ class PaddingLabelTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "at least one answer token"):
             mask_padding_labels(input_ids, attention_mask, prompt_length=3)
 
+    def test_masks_prompt_tokens_with_left_padding(self):
+        input_ids = torch.tensor([0, 0, 11, 12, 13, 0])
+        attention_mask = torch.tensor([0, 0, 1, 1, 1, 0])
+
+        labels = mask_padding_labels(input_ids, attention_mask, prompt_length=2)
+
+        self.assertEqual(labels.tolist(), [-100, -100, -100, -100, 13, -100])
+
 
 class SentimentOutputTests(unittest.TestCase):
     def test_parses_one_label_case_insensitively(self):
