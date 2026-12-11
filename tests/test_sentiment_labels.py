@@ -1,4 +1,6 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
 import pandas as pd
@@ -8,6 +10,7 @@ from sentiment_utils import (
     ensure_padding_token,
     mask_padding_labels,
     parse_sentiment_label,
+    read_input_frames,
     validate_input_frames,
 )
 
@@ -150,6 +153,22 @@ class InputFrameTests(unittest.TestCase):
         rare_class = self.train.assign(label=["Positive"] * 5 + ["Negative"])
         with self.assertRaisesRegex(ValueError, "at least two examples of each label"):
             validate_input_frames(rare_class, self.test)
+
+    def test_csv_reader_preserves_leading_zeroes_in_ids(self):
+        train = self.train.copy()
+        train["ID"] = ["001", "002", "003", "004", "005", "006"]
+        test = self.test.assign(ID="007")
+
+        with TemporaryDirectory() as directory:
+            train_path = Path(directory) / "train.csv"
+            test_path = Path(directory) / "test.csv"
+            train.to_csv(train_path, index=False)
+            test.to_csv(test_path, index=False)
+
+            loaded_train, loaded_test = read_input_frames(train_path, test_path)
+
+        self.assertEqual(loaded_train["ID"].tolist(), ["001", "002", "003", "004", "005", "006"])
+        self.assertEqual(loaded_test["ID"].tolist(), ["007"])
 
 
 if __name__ == "__main__":

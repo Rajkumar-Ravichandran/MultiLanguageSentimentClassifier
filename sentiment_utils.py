@@ -7,6 +7,15 @@ from math import ceil
 VALIDATION_FRACTION = 0.2
 
 
+def read_input_frames(train_path, test_path):
+    """Read CSV identifiers as text so pandas cannot strip significant zeros."""
+    import pandas as pd
+
+    train = pd.read_csv(train_path, dtype={"ID": "string"})
+    test = pd.read_csv(test_path, dtype={"ID": "string"})
+    return validate_input_frames(train, test)
+
+
 def ensure_padding_token(tokenizer):
     """Keep a tokenizer's configured pad token, or use EOS as the padding fallback."""
     if tokenizer.pad_token is None:
