@@ -10,7 +10,7 @@ This repository contains a multi-language sentiment classifier built using a fin
 
 **Installation**
 
-Ensure you have Python 3.8+ installed. Then, install the required dependencies:
+Use Python 3.11 or newer. The CI suite checks Python 3.11 (the supported minimum), 3.14, and 3.15. Then install the required dependencies:
 
 - pip install --upgrade pip
 - pip install torch torchvision torchaudio
