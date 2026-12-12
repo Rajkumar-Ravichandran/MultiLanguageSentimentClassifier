@@ -24,8 +24,16 @@ def read_test_frame(test_path):
     return validate_test_frame(test)
 
 
+def _reject_duplicate_columns(frame, name):
+    duplicates = frame.columns[frame.columns.duplicated()].unique().tolist()
+    if duplicates:
+        formatted = ", ".join(str(column) for column in duplicates)
+        raise ValueError(f"{name} CSV contains duplicate columns: {formatted}")
+
+
 def validate_test_frame(test_df):
     """Validate only the ID and sentence fields needed for inference."""
+    _reject_duplicate_columns(test_df, "test")
     required = {"ID", "sentence"}
     missing = sorted(required.difference(test_df.columns))
     if missing:
@@ -103,6 +111,8 @@ def tokenize_training_example(tokenizer, prompt, answer, max_length):
 
 def validate_input_frames(train_df, test_df):
     """Validate CSV schema and values before model loading or training."""
+    _reject_duplicate_columns(train_df, "training")
+    _reject_duplicate_columns(test_df, "test")
     required_train = {"ID", "sentence", "label"}
     required_test = {"ID", "sentence"}
     missing_train = sorted(required_train.difference(train_df.columns))
