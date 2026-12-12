@@ -11,8 +11,8 @@ def read_input_frames(train_path, test_path):
     """Read CSV identifiers as text so pandas cannot strip significant zeros."""
     import pandas as pd
 
-    train = pd.read_csv(train_path, dtype={"ID": "string"})
-    test = pd.read_csv(test_path, dtype={"ID": "string"})
+    train = pd.read_csv(train_path, dtype={"ID": "string", "sentence": "string"})
+    test = pd.read_csv(test_path, dtype={"ID": "string", "sentence": "string"})
     return validate_input_frames(train, test)
 
 
@@ -20,7 +20,7 @@ def read_test_frame(test_path):
     """Read and validate an unlabeled prediction CSV without training constraints."""
     import pandas as pd
 
-    test = pd.read_csv(test_path, dtype={"ID": "string"})
+    test = pd.read_csv(test_path, dtype={"ID": "string", "sentence": "string"})
     return validate_test_frame(test)
 
 

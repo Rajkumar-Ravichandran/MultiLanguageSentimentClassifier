@@ -145,6 +145,17 @@ class InferenceFrameTests(unittest.TestCase):
 
         self.assertEqual(loaded["ID"].tolist(), ["001"])
 
+    def test_inference_csv_reader_preserves_numeric_looking_sentence_text(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "test.csv"
+            pd.DataFrame(
+                {"ID": ["1", "2"], "sentence": ["001", "1e3"]}
+            ).to_csv(path, index=False)
+
+            loaded = read_test_frame(path)
+
+        self.assertEqual(loaded["sentence"].tolist(), ["001", "1e3"])
+
     def test_test_data_validation_rejects_missing_blank_and_duplicate_values(self):
         with self.assertRaisesRegex(ValueError, "missing columns: sentence"):
             validate_test_frame(pd.DataFrame({"ID": ["1"]}))
@@ -309,6 +320,22 @@ class InputFrameTests(unittest.TestCase):
 
         self.assertEqual(loaded_train["ID"].tolist(), ["001", "002", "003", "004", "005", "006"])
         self.assertEqual(loaded_test["ID"].tolist(), ["007"])
+
+    def test_training_csv_reader_preserves_numeric_looking_sentence_text(self):
+        train = self.train.copy()
+        train["sentence"] = ["001", "002", "003", "004", "005", "006"]
+        test = self.test.assign(sentence="007")
+
+        with TemporaryDirectory() as directory:
+            train_path = Path(directory) / "train.csv"
+            test_path = Path(directory) / "test.csv"
+            train.to_csv(train_path, index=False)
+            test.to_csv(test_path, index=False)
+
+            loaded_train, loaded_test = read_input_frames(train_path, test_path)
+
+        self.assertEqual(loaded_train["sentence"].tolist(), ["001", "002", "003", "004", "005", "006"])
+        self.assertEqual(loaded_test["sentence"].tolist(), ["007"])
 
 
 if __name__ == "__main__":
