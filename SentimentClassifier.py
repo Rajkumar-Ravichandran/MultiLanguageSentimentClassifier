@@ -20,6 +20,7 @@ from sentiment_utils import (
     mask_padding_labels,
     parse_sentiment_label,
     read_input_frames,
+    tokenize_training_example,
 )
 
 def main():
@@ -80,30 +81,15 @@ def main():
             prompt = make_prompt(row["sentence"])
             label = row["label"]  # "Positive" or "Negative"
 
-            # Combine prompt and label
-            full_text = prompt + label
-
-            # Tokenize input text
-            tokenized = self.tokenizer(
-                full_text,
-                truncation=True,
-                max_length=self.max_length,
-                padding="max_length",
-                return_tensors="pt"
+            # Reserve enough positions for the complete answer, even for long prompts.
+            encoded = tokenize_training_example(
+                self.tokenizer, prompt, label, self.max_length
             )
-
-            input_ids = tokenized["input_ids"].squeeze()
-            attention_mask = tokenized["attention_mask"].squeeze()
+            input_ids = torch.tensor(encoded["input_ids"])
+            attention_mask = torch.tensor(encoded["attention_mask"])
 
             # Exclude the instruction and sentence from loss; learn only the answer tokens.
-            prompt_tokens = self.tokenizer(
-                prompt,
-                truncation=True,
-                max_length=self.max_length,
-                padding="max_length",
-                return_tensors="pt",
-            )
-            prompt_length = int(prompt_tokens["attention_mask"].sum().item())
+            prompt_length = encoded["prompt_length"]
             labels = mask_padding_labels(input_ids, attention_mask, prompt_length)
 
             return {

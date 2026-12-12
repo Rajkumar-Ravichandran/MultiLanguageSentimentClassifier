@@ -30,7 +30,7 @@ The CSV files are passed to the script with `--train-csv` and `--test-csv`. The 
 **Training and prediction**
 - The script validates both CSV files before loading the model.
 - It splits the labeled training CSV into stratified training and validation sets.
-- It tokenizes inputs, applies LoRA fine-tuning to the selected causal language model, and trains with Hugging Face Trainer.
+- It tokenizes inputs within a 256-token budget, truncating long prompts while preserving the full sentiment answer; it then applies LoRA fine-tuning to the selected causal language model and trains with Hugging Face Trainer.
 - The validation set selects the best checkpoint. After training, the script generates deterministic predictions for rows in the supplied test CSV.
 - Run the complete training and prediction pipeline explicitly:
 

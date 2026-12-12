@@ -25,6 +25,55 @@ def ensure_padding_token(tokenizer):
     return tokenizer.pad_token
 
 
+def tokenize_training_example(tokenizer, prompt, answer, max_length):
+    """Truncate prompts to leave room for the complete answer, then pad the sequence."""
+    if isinstance(max_length, bool) or not isinstance(max_length, int) or max_length < 2:
+        raise ValueError("max_length must be an integer of at least 2")
+
+    answer_ids = tokenizer(answer, add_special_tokens=False)["input_ids"]
+    eos_token_id = getattr(tokenizer, "eos_token_id", None)
+    if eos_token_id is not None:
+        answer_ids = list(answer_ids) + [eos_token_id]
+    if not answer_ids or len(answer_ids) >= max_length:
+        raise ValueError("answer must tokenize to fewer tokens than max_length")
+
+    bos_token_id = getattr(tokenizer, "bos_token_id", None)
+    prefix_ids = [bos_token_id] if bos_token_id is not None else []
+    prompt_budget = max_length - len(prefix_ids) - len(answer_ids)
+    if prompt_budget < 1:
+        raise ValueError("max_length must leave at least one token for the prompt")
+    prompt_encoding = tokenizer(
+        prompt,
+        add_special_tokens=False,
+        truncation=True,
+        max_length=prompt_budget,
+        padding=False,
+    )
+    prompt_ids = prompt_encoding["input_ids"]
+    prompt_mask = prompt_encoding.get("attention_mask")
+    if prompt_mask is not None:
+        prompt_ids = [token for token, attended in zip(prompt_ids, prompt_mask) if attended]
+
+    input_ids = prefix_ids + list(prompt_ids) + list(answer_ids)
+    prompt_length = len(prefix_ids) + len(prompt_ids)
+    padding_count = max_length - len(input_ids)
+    pad_token_id = tokenizer.pad_token_id
+    if pad_token_id is None:
+        raise ValueError("tokenizer must have a pad_token_id before preparing training examples")
+    if getattr(tokenizer, "padding_side", "right") == "left":
+        input_ids = [pad_token_id] * padding_count + input_ids
+        attention_mask = [0] * padding_count + [1] * (max_length - padding_count)
+    else:
+        input_ids = input_ids + [pad_token_id] * padding_count
+        attention_mask = [1] * (max_length - padding_count) + [0] * padding_count
+
+    return {
+        "input_ids": input_ids,
+        "attention_mask": attention_mask,
+        "prompt_length": prompt_length,
+    }
+
+
 def validate_input_frames(train_df, test_df):
     """Validate CSV schema and values before model loading or training."""
     required_train = {"ID", "sentence", "label"}
