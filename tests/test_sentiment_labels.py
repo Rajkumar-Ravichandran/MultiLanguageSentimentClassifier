@@ -154,6 +154,14 @@ class InferenceFrameTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ID values must be unique"):
             validate_test_frame(duplicate)
 
+    def test_test_data_validation_rejects_duplicate_column_names(self):
+        duplicate_columns = pd.DataFrame(
+            [["1", "2", "Nice"]], columns=["ID", "ID", "sentence"]
+        )
+
+        with self.assertRaisesRegex(ValueError, "test CSV contains duplicate columns: ID"):
+            validate_test_frame(duplicate_columns)
+
     def test_prediction_runner_uses_greedy_generation_and_strict_parsing(self):
         from PredictSentiment import predict_frame
 
@@ -236,6 +244,12 @@ class InputFrameTests(unittest.TestCase):
     def test_rejects_missing_columns_before_training(self):
         with self.assertRaisesRegex(ValueError, "missing columns: label"):
             validate_input_frames(self.train.drop(columns="label"), self.test)
+
+    def test_training_validation_rejects_duplicate_column_names(self):
+        train = pd.concat([self.train, self.train[["label"]]], axis=1)
+
+        with self.assertRaisesRegex(ValueError, "training CSV contains duplicate columns: label"):
+            validate_input_frames(train, self.test)
 
     def test_rejects_invalid_labels_and_missing_rows(self):
         invalid = self.train.copy()
