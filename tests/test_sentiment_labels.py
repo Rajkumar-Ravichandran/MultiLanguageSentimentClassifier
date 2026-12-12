@@ -11,6 +11,7 @@ from sentiment_utils import (
     mask_padding_labels,
     parse_sentiment_label,
     read_input_frames,
+    tokenize_training_example,
     validate_input_frames,
 )
 
@@ -33,6 +34,46 @@ class PaddingLabelTests(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError, "at least one answer token"):
             mask_padding_labels(input_ids, attention_mask, prompt_length=3)
+
+class TrainingTokenizationTests(unittest.TestCase):
+    class CharacterTokenizer:
+        pad_token_id = 0
+        bos_token_id = 1
+        eos_token_id = 2
+        padding_side = "right"
+
+        def __call__(
+            self, text, add_special_tokens=True, truncation=False, max_length=None, padding=False
+        ):
+            token_ids = [ord(character) + 1 for character in text]
+            if truncation and max_length is not None:
+                token_ids = token_ids[:max_length]
+            return {"input_ids": token_ids, "attention_mask": [1] * len(token_ids)}
+
+    def test_long_prompt_is_truncated_to_reserve_answer_tokens(self):
+        tokenizer = self.CharacterTokenizer()
+        answer = "Positive"
+
+        encoded = tokenize_training_example(tokenizer, "x" * 40, answer, max_length=16)
+
+        answer_ids = tokenizer(answer, add_special_tokens=False)["input_ids"] + [tokenizer.eos_token_id]
+        self.assertEqual(len(encoded["input_ids"]), 16)
+        self.assertEqual(encoded["input_ids"][-len(answer_ids):], answer_ids)
+        self.assertEqual(encoded["input_ids"][0], tokenizer.bos_token_id)
+        self.assertEqual(encoded["prompt_length"], 16 - len(answer_ids))
+
+    def test_left_padding_keeps_answer_unmasked_and_prompt_masked(self):
+        tokenizer = self.CharacterTokenizer()
+        tokenizer.padding_side = "left"
+        encoded = tokenize_training_example(tokenizer, "p", "Negative", max_length=16)
+        input_ids = torch.tensor(encoded["input_ids"])
+        attention_mask = torch.tensor(encoded["attention_mask"])
+
+        labels = mask_padding_labels(input_ids, attention_mask, encoded["prompt_length"])
+
+        self.assertEqual(len(encoded["attention_mask"]), 16)
+        self.assertTrue((labels[attention_mask == 0] == -100).all())
+        self.assertEqual(labels[-len("Negative"):].tolist(), input_ids[-len("Negative"):].tolist())
 
     def test_masks_prompt_tokens_with_left_padding(self):
         input_ids = torch.tensor([0, 0, 11, 12, 13, 0])
