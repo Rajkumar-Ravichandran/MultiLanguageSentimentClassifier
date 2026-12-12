@@ -16,6 +16,33 @@ def read_input_frames(train_path, test_path):
     return validate_input_frames(train, test)
 
 
+def read_test_frame(test_path):
+    """Read and validate an unlabeled prediction CSV without training constraints."""
+    import pandas as pd
+
+    test = pd.read_csv(test_path, dtype={"ID": "string"})
+    return validate_test_frame(test)
+
+
+def validate_test_frame(test_df):
+    """Validate only the ID and sentence fields needed for inference."""
+    required = {"ID", "sentence"}
+    missing = sorted(required.difference(test_df.columns))
+    if missing:
+        raise ValueError(f"test CSV missing columns: {', '.join(missing)}")
+    if test_df.empty:
+        raise ValueError("test CSV must contain at least one row")
+
+    test = test_df.copy()
+    for column in ("ID", "sentence"):
+        values = test[column].astype("string").str.strip()
+        if values.isna().any() or values.eq("").any():
+            raise ValueError(f"test CSV column {column} must contain non-empty values")
+    if test["ID"].astype("string").str.strip().duplicated().any():
+        raise ValueError("test CSV ID values must be unique")
+    return test
+
+
 def ensure_padding_token(tokenizer):
     """Keep a tokenizer's configured pad token, or use EOS as the padding fallback."""
     if tokenizer.pad_token is None:
@@ -143,3 +170,11 @@ def parse_sentiment_label(text):
     if len(labels) != 1:
         raise ValueError("Expected exactly one Positive or Negative label in model output")
     return labels.pop().capitalize()
+
+
+def parse_strict_sentiment_label(text):
+    """Accept a single label response, optionally followed by sentence punctuation."""
+    match = re.fullmatch(r"\s*(positive|negative)[.!]?\s*", text, re.IGNORECASE)
+    if match is None:
+        raise ValueError("Expected model output to contain only Positive or Negative")
+    return match.group(1).capitalize()

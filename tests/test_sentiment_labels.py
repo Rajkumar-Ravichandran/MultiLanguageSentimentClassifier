@@ -10,8 +10,11 @@ from sentiment_utils import (
     ensure_padding_token,
     mask_padding_labels,
     parse_sentiment_label,
+    parse_strict_sentiment_label,
     read_input_frames,
+    read_test_frame,
     tokenize_training_example,
+    validate_test_frame,
     validate_input_frames,
 )
 
@@ -116,6 +119,80 @@ class SentimentOutputTests(unittest.TestCase):
         for output in ("uncertain", "Positive or Negative"):
             with self.subTest(output=output), self.assertRaises(ValueError):
                 parse_sentiment_label(output)
+
+    def test_strict_parser_accepts_only_one_label_response(self):
+        self.assertEqual(parse_strict_sentiment_label(" Positive.\n"), "Positive")
+        self.assertEqual(parse_strict_sentiment_label("negative"), "Negative")
+        for output in ("The sentiment is Positive", "Positive or Negative", "Positive!" * 2, ""):
+            with self.subTest(output=output), self.assertRaises(ValueError):
+                parse_strict_sentiment_label(output)
+
+
+class InferenceFrameTests(unittest.TestCase):
+    def test_unlabeled_test_data_does_not_require_training_columns_or_size(self):
+        frame = pd.DataFrame({"ID": ["001"], "sentence": ["Nice"]})
+
+        validated = validate_test_frame(frame)
+
+        self.assertEqual(validated["ID"].tolist(), ["001"])
+
+    def test_inference_csv_reader_preserves_leading_zeroes(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "test.csv"
+            pd.DataFrame({"ID": ["001"], "sentence": ["Nice"]}).to_csv(path, index=False)
+
+            loaded = read_test_frame(path)
+
+        self.assertEqual(loaded["ID"].tolist(), ["001"])
+
+    def test_test_data_validation_rejects_missing_blank_and_duplicate_values(self):
+        with self.assertRaisesRegex(ValueError, "missing columns: sentence"):
+            validate_test_frame(pd.DataFrame({"ID": ["1"]}))
+        with self.assertRaisesRegex(ValueError, "non-empty values"):
+            validate_test_frame(pd.DataFrame({"ID": ["1"], "sentence": [" "]}))
+        duplicate = pd.DataFrame({"ID": ["1", " 1 "], "sentence": ["a", "b"]})
+        with self.assertRaisesRegex(ValueError, "ID values must be unique"):
+            validate_test_frame(duplicate)
+
+    def test_prediction_runner_uses_greedy_generation_and_strict_parsing(self):
+        from PredictSentiment import predict_frame
+
+        class Encoded(dict):
+            def to(self, _device):
+                return self
+
+        class FakeTokenizer:
+            pad_token_id = 0
+
+            def __init__(self):
+                self.prompt = None
+
+            def __call__(self, prompt, return_tensors):
+                self.prompt = prompt
+                return Encoded(input_ids=torch.tensor([[10, 11]]))
+
+            def decode(self, _tokens, skip_special_tokens):
+                return "Negative."
+
+        class FakeModel:
+            device = torch.device("cpu")
+
+            def eval(self):
+                return self
+
+            def generate(self, input_ids, **kwargs):
+                self.kwargs = kwargs
+                return torch.cat([input_ids, torch.tensor([[12]])], dim=1)
+
+        tokenizer = FakeTokenizer()
+        model = FakeModel()
+        result = predict_frame(
+            pd.DataFrame({"ID": ["001"], "sentence": ["Not good"]}), tokenizer, model
+        )
+
+        self.assertEqual(result.to_dict("records"), [{"ID": "001", "label": "Negative"}])
+        self.assertFalse(model.kwargs["do_sample"])
+        self.assertEqual(model.kwargs["max_new_tokens"], 5)
 
 
 class InputFrameTests(unittest.TestCase):
