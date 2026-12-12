@@ -123,7 +123,13 @@ class SentimentOutputTests(unittest.TestCase):
     def test_strict_parser_accepts_only_one_label_response(self):
         self.assertEqual(parse_strict_sentiment_label(" Positive.\n"), "Positive")
         self.assertEqual(parse_strict_sentiment_label("negative"), "Negative")
-        for output in ("The sentiment is Positive", "Positive or Negative", "Positive!" * 2, ""):
+        for output in (
+            "The sentiment is Positive",
+            "Positive or Negative",
+            "Positive!" * 2,
+            "This is not positive",
+            "",
+        ):
             with self.subTest(output=output), self.assertRaises(ValueError):
                 parse_strict_sentiment_label(output)
 

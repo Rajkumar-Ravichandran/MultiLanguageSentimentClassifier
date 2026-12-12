@@ -18,7 +18,7 @@ from sentiment_utils import (
     VALIDATION_FRACTION,
     ensure_padding_token,
     mask_padding_labels,
-    parse_sentiment_label,
+    parse_strict_sentiment_label,
     read_input_frames,
     tokenize_training_example,
 )
@@ -180,7 +180,7 @@ def main():
         prompt_length = inputs["input_ids"].shape[-1]
         generated_tokens = outputs[0, prompt_length:]
         generated_text = tokenizer.decode(generated_tokens, skip_special_tokens=True)
-        final_label = parse_sentiment_label(generated_text)
+        final_label = parse_strict_sentiment_label(generated_text)
 
         predictions.append({"ID": row["ID"], "label": final_label})
 
