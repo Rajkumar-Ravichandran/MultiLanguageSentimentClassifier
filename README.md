@@ -43,11 +43,21 @@ Predictions are written to `output.csv` by default; set `--output-csv` to change
 
 **Predictions**
 
-This command always fine-tunes the model before generating predictions; the repository does not currently provide a separate inference-only command. Put new unlabeled rows in a test CSV with `ID` and `sentence` columns and pass it with `--test-csv`. The output contains `ID` and the parsed `Positive` or `Negative` label.
+For later prediction runs, reuse a saved adapter without training. Put unlabeled rows in a CSV with `ID` and `sentence` columns, then run:
+
+```bash
+python PredictSentiment.py \
+  --test-csv new-unlabeled-rows.csv \
+  --base-model MODEL_ID_OR_LOCAL_PATH \
+  --adapter-dir lora_output/checkpoint-N \
+  --output-csv predictions.csv
+```
+
+`--output-csv` is optional and defaults to `output.csv`. The inference command validates only the test CSV's `ID` and `sentence` columns; it does not need a training CSV. It preserves IDs as text, loads the base model in 8-bit mode, attaches the saved adapter, and generates labels greedily. The output columns are `ID` and `label`.
 
 **Model Checkpoints**
 
-Hugging Face Trainer writes checkpoints under `lora_output/`. The best checkpoint is selected by validation loss and loaded before test predictions are generated. The script writes predictions to `output.csv` by default; it does not merge the LoRA adapter into a standalone base model.
+Hugging Face Trainer writes checkpoints under `lora_output/`. Training selects the checkpoint with the lowest validation loss (`eval_loss`), and its path is recorded in `lora_output/checkpoint-N/trainer_state.json` as `best_model_checkpoint`. Use that checkpoint directory as `--adapter-dir` for inference; it contains the PEFT adapter files saved by Trainer. For example, if the recorded path is `lora_output/checkpoint-1200`, pass `--adapter-dir lora_output/checkpoint-1200`. Checkpoint numbers depend on the run, so read the recorded best path instead of assuming the largest number is best. The training command itself continues to load the best checkpoint and predict on its supplied test CSV. The script does not merge the adapter into a standalone base model.
 
 
 **Results & Performance**
