@@ -1,16 +1,30 @@
 """Small utilities shared by sentiment training and input-independent checks."""
 
+import csv
 import re
+from collections import Counter
 from math import ceil
 
 
 VALIDATION_FRACTION = 0.2
 
 
+def _reject_duplicate_csv_headers(path, name):
+    """Check raw CSV header names before pandas renames duplicate columns."""
+    with open(path, encoding="utf-8-sig", newline="") as csv_file:
+        headers = next(csv.reader(csv_file), [])
+    duplicates = sorted(header for header, count in Counter(headers).items() if count > 1)
+    if duplicates:
+        formatted = ", ".join(duplicates)
+        raise ValueError(f"{name} CSV contains duplicate columns: {formatted}")
+
+
 def read_input_frames(train_path, test_path):
     """Read CSV identifiers as text so pandas cannot strip significant zeros."""
     import pandas as pd
 
+    _reject_duplicate_csv_headers(train_path, "training")
+    _reject_duplicate_csv_headers(test_path, "test")
     train = pd.read_csv(train_path, dtype={"ID": "string", "sentence": "string"})
     test = pd.read_csv(test_path, dtype={"ID": "string", "sentence": "string"})
     return validate_input_frames(train, test)
@@ -20,6 +34,7 @@ def read_test_frame(test_path):
     """Read and validate an unlabeled prediction CSV without training constraints."""
     import pandas as pd
 
+    _reject_duplicate_csv_headers(test_path, "test")
     test = pd.read_csv(test_path, dtype={"ID": "string", "sentence": "string"})
     return validate_test_frame(test)
 
