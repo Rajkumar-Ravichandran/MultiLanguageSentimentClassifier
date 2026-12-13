@@ -151,6 +151,16 @@ class InferenceFrameTests(unittest.TestCase):
 
         self.assertEqual(loaded["ID"].tolist(), ["001"])
 
+    def test_inference_csv_reader_rejects_duplicate_raw_headers(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "test.csv"
+            path.write_text("ID,ID,sentence\n1,2,Nice\n", encoding="utf-8")
+
+            with self.assertRaisesRegex(
+                ValueError, "test CSV contains duplicate columns: ID"
+            ):
+                read_test_frame(path)
+
     def test_inference_csv_reader_preserves_numeric_looking_sentence_text(self):
         with TemporaryDirectory() as directory:
             path = Path(directory) / "test.csv"
@@ -326,6 +336,18 @@ class InputFrameTests(unittest.TestCase):
 
         self.assertEqual(loaded_train["ID"].tolist(), ["001", "002", "003", "004", "005", "006"])
         self.assertEqual(loaded_test["ID"].tolist(), ["007"])
+
+    def test_training_csv_reader_rejects_duplicate_raw_headers(self):
+        with TemporaryDirectory() as directory:
+            train_path = Path(directory) / "train.csv"
+            test_path = Path(directory) / "test.csv"
+            train_path.write_text("ID,ID,sentence,label\n1,2,Good,Positive\n", encoding="utf-8")
+            test_path.write_text("ID,sentence\n3,Okay\n", encoding="utf-8")
+
+            with self.assertRaisesRegex(
+                ValueError, "training CSV contains duplicate columns: ID"
+            ):
+                read_input_frames(train_path, test_path)
 
     def test_training_csv_reader_preserves_numeric_looking_sentence_text(self):
         train = self.train.copy()
