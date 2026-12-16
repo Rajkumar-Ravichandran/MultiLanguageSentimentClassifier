@@ -10,12 +10,14 @@ This repository contains a multi-language sentiment classifier built using a fin
 
 **Installation**
 
-Use Python 3.11 or newer. The CI suite checks Python 3.11 (the supported minimum), 3.14, and 3.15. Then install the required dependencies:
+Use Python 3.11 or newer. Install the required dependencies:
 
 - pip install --upgrade pip
 - pip install torch torchvision torchaudio
 - pip install transformers accelerate bitsandbytes
 - pip install git+https://github.com/huggingface/peft.git
+
+Run the local validation tests with `python -m unittest discover -s tests -v`. This repository does not use GitHub Actions.
 
 **Dataset**
 
